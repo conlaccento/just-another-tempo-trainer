@@ -8,6 +8,7 @@ Tauri v2 desktop app (vanilla TS + Vite, no framework): detects a song's BPM and
 - `npm test` - unit tests via Node's native TS stripping (`node --test tests/*.test.ts`)
 - `npm run test:e2e` - builds, then Playwright on Chromium (≈ WebView2) + WebKit (≈ WKWebView) with the Tauri CSP injected
 - `npm run tauri build -- --bundles app` - local macOS build; the `.dmg` step fails here (Finder AppleEvent timeout), CI builds the dmg
+- `npm run build:web` - browser version into `dist-web/` (relative base, targets Chrome/Edge 109 + Firefox 115 for Windows 7/8); deployed to GitHub Pages by `pages.yml` when a release is published
 - Release: bump version in `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, then push a `vX.Y.Z` tag → draft release for macOS (arm64 + x64), Windows, Linux; publish it with `gh release edit vX.Y.Z --draft=false`
 
 ## Gotchas

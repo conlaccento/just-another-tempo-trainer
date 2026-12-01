@@ -4,7 +4,7 @@ Slow a song down to practise it, without changing its pitch.
 
 Open an MP3 (or WAV, FLAC, M4A, OGG). Just another Tempo Trainer detects its BPM, and you choose the tempo you want to practise at. It plays the song at that tempo straight away, in the original key.
 
-> 🇮🇹 **In breve:** apri un brano, l'app ne rileva i BPM, scegli i BPM a cui vuoi esercitarti e lo ascolti rallentato senza che cambi la tonalità. Con il loop A–B puoi ripetere un passaggio difficile. L'interfaccia è in italiano se il sistema è in italiano.
+> 🇮🇹 **In breve:** apri un brano, l'app ne rileva i BPM, scegli i BPM a cui vuoi esercitarti e lo ascolti rallentato senza che cambi la tonalità. Con il loop A–B puoi ripetere un passaggio difficile. L'interfaccia è in italiano se il sistema è in italiano. Su Windows 7 / 8 usa la [versione web](https://conlaccento.github.io/just-another-tempo-trainer/).
 
 ## Features
 
@@ -45,6 +45,12 @@ Download the latest version for your system:
 
 Older versions and release notes are on the [Releases](https://github.com/conlaccento/just-another-tempo-trainer/releases) page.
 
+### Web version (no install, Windows 7 / 8)
+
+You can also use the app in the browser: **[conlaccento.github.io/just-another-tempo-trainer](https://conlaccento.github.io/just-another-tempo-trainer/)**. It has the same features as the desktop app, except in-app updates (the page is always the latest release). The audio file is opened locally and never uploaded.
+
+This is the way to use it on **Windows 7 and 8**, where the desktop app cannot run (it needs Windows 10 or later). Use the last browser versions available there: Chrome or Edge 109, or Firefox ESR 115.
+
 The app is free and open source, so it is **not signed** with a paid Apple or Microsoft certificate. The system warns you the first time you open it:
 
 **macOS**
@@ -66,6 +72,7 @@ Make the AppImage executable (`chmod +x JustAnotherTempoTrainer_*.AppImage`) and
 ## How it works
 
 - The whole app is a web page (TypeScript + Web Audio) running in [Tauri](https://tauri.app). It uses the system's own web engine (WebView2 on Windows, WebKit on macOS, WebKitGTK on Linux), which is why the installers are so small.
+- The same page, built with `npm run build:web`, is the [web version](https://conlaccento.github.io/just-another-tempo-trainer/) on GitHub Pages. It is published when a release is published (`.github/workflows/pages.yml`).
 - **BPM detection** ([`src/bpm.ts`](src/bpm.ts)) runs in a Web Worker:
   1. It computes an onset-strength envelope: the spectral flux of log energy in ⅓-octave bands.
   2. It picks the tempo from the autocorrelation of that envelope, with a mild preference for the common 70–160 BPM range.
