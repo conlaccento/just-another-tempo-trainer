@@ -393,7 +393,7 @@ if (isTauri()) {
     }
   });
 } else {
-  // Browser (development): standard HTML5 drag-and-drop.
+  // Browser (dev mode and the web version): standard HTML5 drag-and-drop.
   let dragDepth = 0;
   window.addEventListener("dragenter", (e) => {
     if (!e.dataTransfer?.types.includes("Files")) return;
