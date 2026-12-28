@@ -9,7 +9,8 @@ Tauri v2 desktop app (vanilla TS + Vite, no framework): detects a song's BPM and
 - `npm run test:e2e` - builds, then Playwright on Chromium (≈ WebView2) + WebKit (≈ WKWebView) with the Tauri CSP injected
 - `npm run tauri build -- --bundles app` - local macOS build; the `.dmg` step fails here (Finder AppleEvent timeout), CI builds the dmg
 - `npm run build:web` - browser version into `dist-web/` (relative base, targets Chrome/Edge 109 + Firefox 115 for Windows 7/8); deployed to GitHub Pages by `pages.yml` when a release is published
-- Release: bump version in `package.json`, `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, then push a `vX.Y.Z` tag → draft release for macOS (arm64 + x64), Windows, Linux; publish it with `gh release edit vX.Y.Z --draft=false`
+- Release: bump version with `npm version X.Y.Z --no-git-tag-version` (also updates `package-lock.json`), in `src-tauri/tauri.conf.json` and in `src-tauri/Cargo.toml` (then `cargo test` updates `Cargo.lock`), commit, push a `vX.Y.Z` tag → draft release for macOS (arm64 + x64), Windows, Linux
+- Before publishing with `gh release edit vX.Y.Z --draft=false`: all 4 builds succeeded, same asset names as the previous release, `latest.json` includes `darwin-aarch64`. Then check that the "Web version" workflow succeeded
 
 ## Gotchas
 - `signalsmith-stretch` serialises its functions with `toString()` into a worklet Blob: never let Vite transform it. It's served raw by the `rawSignalsmith()` plugin in `vite.config.ts` and loaded with dynamic `import()`
@@ -26,3 +27,6 @@ Tauri v2 desktop app (vanilla TS + Vite, no framework): detects a song's BPM and
 - UI texts live in `src/i18n.ts` (English + Italian); add both
 - When features change, also update `bundle.longDescription` in `src-tauri/tauri.conf.json` (shown in Linux package managers) and the README
 - Linux `.deb` package name is `just-another-tempo-trainer`; app data lives in `~/.local/share/io.github.justanothertempotrainer`
+- A macOS release build can be cancelled because GitHub has no free runner ("not acquired by Runner"): `gh run rerun <id> --failed` reruns only that one. `gh run watch` may exit while the run is still queued: poll `gh run view <id> --json status` instead
+- The `github-pages` environment only accepts deploys from `main` and `v*` tags (repo settings, not in code). Manual deploy: `gh workflow run pages.yml --ref main`
+- Balance is a 2×2 channel mix in `player.ts`, not a pan: stereo at the centre, and at either end both speakers play only that channel. Don't replace it with `StereoPannerNode`
