@@ -39,6 +39,8 @@ const speedRange = $<HTMLInputElement>("speedRange");
 const speedOut = $("speedOut");
 const loopBtn = $<HTMLButtonElement>("loopBtn");
 const pitchOut = $("pitchOut");
+const balanceRange = $<HTMLInputElement>("balanceRange");
+const balanceOut = $("balanceOut");
 const loopTimes = $("loopTimes");
 const zoomLoopBtn = $<HTMLButtonElement>("zoomLoopBtn");
 const waveScroll = $("waveScroll");
@@ -54,6 +56,7 @@ let fileKey = "";
 let originalBpm: number | null = null;
 let rate = 1;
 let semitones = 0;
+let balance = 0; // percent: -100 = left only, 100 = right only
 let loop: Loop | null = null;
 let loopEnabled = false;
 let loadToken = 0;
@@ -63,6 +66,7 @@ interface Saved {
   originalBpm?: number | null;
   rate?: number;
   semitones?: number;
+  balance?: number;
   loop?: Loop | null;
   loopEnabled?: boolean;
 }
@@ -78,7 +82,7 @@ function loadSaved(key: string): Saved {
 function save() {
   if (!fileKey) return;
   try {
-    localStorage.setItem(fileKey, JSON.stringify({ originalBpm, rate, semitones, loop, loopEnabled } satisfies Saved));
+    localStorage.setItem(fileKey, JSON.stringify({ originalBpm, rate, semitones, balance, loop, loopEnabled } satisfies Saved));
   } catch {
     /* ignore */
   }
@@ -134,13 +138,16 @@ async function openFile(file: File) {
     originalBpm = saved.originalBpm ? Math.round(saved.originalBpm) : null;
     rate = clampRate(saved.rate ?? 1);
     semitones = saved.semitones ?? 0;
+    balance = saved.balance ?? 0;
     loop = saved.loop && saved.loop.end <= buffer.duration ? saved.loop : null;
     loopEnabled = !!(loop && saved.loopEnabled);
     await p.setRate(rate);
     await p.setSemitones(semitones);
+    p.setBalance(balance / 100);
     await applyLoop(false);
     renderTempo();
     renderPitch();
+    renderBalance();
     updatePlayButton();
 
     if (saved.originalBpm) setBpmStatus("");
@@ -276,6 +283,22 @@ async function setSemitones(s: number) {
 }
 $("pitchDown").addEventListener("click", () => setSemitones(semitones - 1));
 $("pitchUp").addEventListener("click", () => setSemitones(semitones + 1));
+
+// ---- balance -------------------------------------------------------------------
+function renderBalance() {
+  balanceRange.value = String(balance);
+  const side = balance < 0 ? t.leftShort : t.rightShort;
+  balanceOut.textContent = balance === 0 ? t.center : `${side} ${Math.abs(balance)}%`;
+  balanceRange.setAttribute("aria-valuetext", balanceOut.textContent);
+}
+function setBalance(b: number) {
+  balance = b;
+  renderBalance();
+  player?.setBalance(balance / 100);
+  save();
+}
+balanceRange.addEventListener("input", () => setBalance(Number(balanceRange.value)));
+balanceRange.addEventListener("dblclick", () => setBalance(0));
 
 // ---- transport ------------------------------------------------------------------------
 function updatePlayButton() {

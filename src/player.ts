@@ -27,6 +27,9 @@ export class Player {
   readonly ctx: AudioContext;
   private node: StretchNode | null = null;
   private ready: Promise<StretchNode>;
+  /** Gains from song channel to speaker: [left→left, left→right, right→left, right→right]. */
+  private mix: GainNode[];
+  private output: ChannelMergerNode;
 
   duration = 0;
   playing = false;
@@ -44,12 +47,24 @@ export class Player {
 
   constructor() {
     this.ctx = new AudioContext({ latencyHint: "playback" });
+    // Balance: a 2×2 mix, so that one channel of the song can play on both speakers
+    // (a StereoPannerNode would sum both channels on one speaker instead).
+    this.output = this.ctx.createChannelMerger(2);
+    this.mix = [1, 0, 0, 1].map((value, i) => {
+      const gain = this.ctx.createGain();
+      gain.gain.value = value;
+      gain.connect(this.output, 0, i % 2);
+      return gain;
+    });
+    this.output.connect(this.ctx.destination);
     this.ready = loadStretch()
       // Keep one (unconnected) input: with zero inputs the processor dereferences an
       // undefined input list while paused, throws, and the node dies for good.
       .then((create) => create(this.ctx, { numberOfInputs: 1, numberOfOutputs: 1, outputChannelCount: [2] }))
       .then((node) => {
-        node.connect(this.ctx.destination);
+        const splitter = this.ctx.createChannelSplitter(2);
+        node.connect(splitter);
+        this.mix.forEach((gain, i) => splitter.connect(gain, i < 2 ? 0 : 1));
         node.setUpdateInterval(1 / 30, (t) => this.handleTime(t));
         this.node = node;
         return node;
@@ -112,6 +127,16 @@ export class Player {
   async setSemitones(semitones: number) {
     this.semitones = semitones;
     if (this.node) await this.node.schedule({ semitones });
+  }
+
+  /** -1 = left channel on both speakers, 0 = original stereo, 1 = right channel on both. */
+  setBalance(balance: number) {
+    // Short ramp: an abrupt gain change would click.
+    const now = this.ctx.currentTime;
+    const toLeft = Math.max(0, -balance);
+    const toRight = Math.max(0, balance);
+    // The chosen channel replaces the other one on its speaker; the sum per speaker stays 1.
+    [1 - toRight, toLeft, toRight, 1 - toLeft].forEach((g, i) => this.mix[i].gain.setTargetAtTime(g, now, 0.015));
   }
 
   async setLoop(loop: Loop | null) {

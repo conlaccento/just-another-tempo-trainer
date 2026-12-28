@@ -4,7 +4,7 @@ Slow a song down to practise it, without changing its pitch.
 
 Open an MP3 (or WAV, FLAC, M4A, OGG). Just another Tempo Trainer detects its BPM, and you choose the tempo you want to practise at. It plays the song at that tempo straight away, in the original key.
 
-> 🇮🇹 **In breve:** apri un brano, l'app ne rileva i BPM, scegli i BPM a cui vuoi esercitarti e lo ascolti rallentato senza che cambi la tonalità. Con il loop A–B puoi ripetere un passaggio difficile. L'interfaccia è in italiano se il sistema è in italiano. Su Windows 7 / 8 usa la [versione web](https://conlaccento.github.io/just-another-tempo-trainer/).
+> 🇮🇹 **In breve:** apri un brano, l'app ne rileva i BPM, scegli i BPM a cui vuoi esercitarti e lo ascolti rallentato senza che cambi la tonalità. Con il loop A–B puoi ripetere un passaggio difficile, e con il bilanciamento puoi ascoltare solo il canale sinistro o destro, in entrambe le casse. L'interfaccia è in italiano se il sistema è in italiano. Su Windows 7 / 8 usa la [versione web](https://conlaccento.github.io/just-another-tempo-trainer/).
 
 ## Features
 
@@ -14,7 +14,8 @@ Open an MP3 (or WAV, FLAC, M4A, OGG). Just another Tempo Trainer detects its BPM
 - **A–B loop**: drag across the waveform, or press `A` / `B` while the song plays, to repeat a passage. Drag the loop edges to adjust them. Click on the waveform to jump to any point.
 - **Zoom** into the waveform to place A and B precisely: pinch on the trackpad, Ctrl/⌘ + scroll, the `+` / `−` buttons, or **A–B** to zoom to the loop. While zoomed in, a scrollbar appears and the view follows playback.
 - **Transpose** ±12 semitones, for example to match a tuned-down guitar.
-- **Per-song memory**: the app remembers the BPM, practice tempo, loop and transposition for each file.
+- **Balance** between the left and right channels, for example to bring out or mute an instrument recorded on one side. With the slider all the way to one side, both speakers play only that channel. Double-click the slider to centre it.
+- **Per-song memory**: the app remembers the BPM, practice tempo, loop, transposition and balance for each file.
 - **Updates**: the app checks for a new version at start-up (and with **Check for updates** at the bottom of the window), then downloads, installs and restarts on request. Updates are signed and verified.
 - Small (~3 MB) and works offline. No account, no tracking. The only network request is the update check.
 
@@ -112,7 +113,7 @@ Updates are signed with a private key stored in the repository secret `TAURI_SIG
 ```
 src/
   main.ts          UI wiring
-  player.ts        playback, tempo, pitch, loop (Signalsmith Stretch)
+  player.ts        playback, tempo, pitch, balance, loop (Signalsmith Stretch)
   bpm.ts           tempo detection (pure TS, also used by the unit tests)
   bpm.worker.ts    runs bpm.ts off the UI thread
   waveform.ts      zoomable waveform, playhead, A–B loop selection

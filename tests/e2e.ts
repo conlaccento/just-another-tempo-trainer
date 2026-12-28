@@ -16,6 +16,11 @@ const tone = join(dir, "tone440.wav");
 writeFileSync(drums, encodeWav(drumTrack(96, 30)));
 writeFileSync(tone, encodeWav(sineTone(440, 12)));
 
+// Same tone on both channels, the right one at half the level, to tell them apart.
+const stereo = join(dir, "stereo.wav");
+const [toneCh] = sineTone(440, 13);
+writeFileSync(stereo, encodeWav([toneCh, toneCh.map((v) => v / 2)]));
+
 const csp = JSON.parse(readFileSync(new URL("../src-tauri/tauri.conf.json", import.meta.url), "utf8")).app.security.csp;
 const server = await preview({ preview: { port: 4174, strictPort: true }, logLevel: "error" });
 const url = "http://localhost:4174/";
@@ -104,11 +109,16 @@ for (const engine of [chromium, webkit]) {
     await page.waitForTimeout(800);
     assert.equal(await position(page), q, "paused");
 
+    await page.fill("#balanceRange", "-40");
+
     // Settings are remembered per file.
     await page.reload();
     await page.setInputFiles("#fileInput", drums);
     await page.waitForFunction(() => (document.querySelector("#targetInput") as HTMLInputElement).value !== "");
     assert.equal(await page.inputValue("#targetInput"), "95", "remembers practice BPM");
+    assert.equal(await page.inputValue("#balanceRange"), "-40", "remembers balance");
+    await page.dblclick("#balanceRange");
+    assert.equal(await page.inputValue("#balanceRange"), "0", "double-click centres the balance");
 
     // Pitch: a 440 Hz tone at 50% speed must still sound at 440 Hz.
     await page.setInputFiles("#fileInput", tone);
@@ -129,6 +139,39 @@ for (const engine of [chromium, webkit]) {
       return (best * pl.ctx.sampleRate) / an.fftSize;
     });
     assert.ok(Math.abs(peakHz - 440) < 3, `pitch preserved at 50% (peak ${peakHz.toFixed(1)} Hz)`);
+
+    // Balance: stereo at the centre; at either end both speakers play only that channel.
+    await page.setInputFiles("#fileInput", stereo);
+    await page.waitForFunction(() => document.querySelector("#dur")!.textContent === "0:13");
+    await page.click("#presets button:has-text('50%')");
+    await page.click("#playBtn");
+    await page.waitForFunction(() => (window as any).__player.position > 0.3);
+    const levels = async (balance: string) => {
+      await page.fill("#balanceRange", balance);
+      return page.evaluate(async () => {
+        const pl = (window as any).__player;
+        const split = pl.ctx.createChannelSplitter(2);
+        pl.output.connect(split);
+        const analysers = [0, 1].map((ch) => {
+          const an = pl.ctx.createAnalyser();
+          split.connect(an, ch);
+          return an;
+        });
+        await new Promise((r) => setTimeout(r, 500));
+        return analysers.map((an) => {
+          const data = new Float32Array(an.fftSize);
+          an.getFloatTimeDomainData(data);
+          return Math.sqrt(data.reduce((sum, v) => sum + v * v, 0) / data.length);
+        });
+      });
+    };
+    const [ref] = await levels("0");
+    assert.ok(ref > 0.1, `balance test is playing (${ref})`);
+    // Expected speaker levels, relative to the song's left channel (left 1, right 0.5).
+    for (const [balance, left, right] of [[0, 1, 0.5], [-100, 1, 1], [100, 0.5, 0.5], [-50, 1, 0.75], [50, 0.75, 0.5]]) {
+      const got = (await levels(String(balance))).map((v) => v / ref);
+      assert.ok(Math.abs(got[0] - left) < 0.06 && Math.abs(got[1] - right) < 0.06, `balance ${balance}: speakers ${got}, expected ${left}, ${right}`);
+    }
 
     assert.deepEqual(errors, [], "no page errors");
     console.log(`ok ${name}`);

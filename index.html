@@ -124,6 +124,11 @@
                 <button id="pitchUp" class="secondary small step" type="button" aria-label="+1">+</button>
                 <span class="muted small" data-i18n="semitones"></span>
               </div>
+              <div class="row">
+                <label for="balanceRange" class="label" data-i18n="balance"></label>
+                <input id="balanceRange" type="range" min="-100" max="100" step="5" value="0" data-i18n-title="balanceHint" data-i18n-aria="balance" />
+                <output id="balanceOut" class="mono balance-out" for="balanceRange" aria-live="off"></output>
+              </div>
             </section>
 
             <section class="panel shortcuts" aria-labelledby="shortcutsTitle">

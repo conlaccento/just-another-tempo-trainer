@@ -703,6 +703,12 @@ main {
   text-align: center;
 }
 
+.balance-out {
+  min-width: 3.8em;
+  font-weight: 700;
+  text-align: right;
+}
+
 /* Two key/action pairs per row, so the list stays short. */
 .shortcuts dl {
   display: grid;
